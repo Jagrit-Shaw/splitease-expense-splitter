@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SplitEase — Smart Roommate &amp; Trip Expense Splitter</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div id="toast-container" aria-live="polite"></div>
+
+  <!-- Auth View -->
+  <section id="auth-view" class="auth-shell">
+    <div class="auth-hero">
+      <div class="brand-badge">SplitEase</div>
+      <h1>Split bills, not friendships.</h1>
+      <p>
+        Built for hostel roommates, group projects, and semester trips. Track shared bills with
+        equal, exact, or percentage splits and let our debt-simplification engine cut transfers to the minimum.
+      </p>
+      <div class="hero-metrics">
+        <div class="hero-pill">
+          <strong>3 Split Modes</strong>
+          <span>Equal, Exact &amp; %</span>
+        </div>
+        <div class="hero-pill">
+          <strong>Cash-Flow Minimization</strong>
+          <span>Fewer UPI transfers</span>
+        </div>
+        <div class="hero-pill">
+          <strong>SQLite Ledger</strong>
+          <span>Exact integer math</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="auth-card">
+      <div class="auth-tabs" role="tablist">
+        <button id="tab-login" class="tab-btn active" type="button">Sign In</button>
+        <button id="tab-register" class="tab-btn" type="button">Create Account</button>
+      </div>
+
+      <form id="login-form" class="stack-form">
+        <div class="field">
+          <label for="login-email">Email</label>
+          <input id="login-email" type="email" required placeholder="you@campus.edu" />
+        </div>
+        <div class="field">
+          <label for="login-password">Password</label>
+          <input id="login-password" type="password" required placeholder="••••••••" />
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">Sign In</button>
+        <div class="divider"><span>or explore instantly</span></div>
+        <button id="demo-login-btn" type="button" class="btn btn-secondary btn-full">
+          Launch Demo Workspace (Hostel + Goa Trip)
+        </button>
+      </form>
+
+      <form id="register-form" class="stack-form hidden">
+        <div class="field">
+          <label for="reg-name">Full Name</label>
+          <input id="reg-name" type="text" required minlength="2" placeholder="Jagrit Shaw" />
+        </div>
+        <div class="field">
+          <label for="reg-email">Email</label>
+          <input id="reg-email" type="email" required placeholder="you@campus.edu" />
+        </div>
+        <div class="field">
+          <label for="reg-password">Password</label>
+          <input id="reg-password" type="password" required minlength="6" placeholder="At least 6 characters" />
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">Create Free Account</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- App View -->
+  <div id="app-view" class="app-shell hidden">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand-row">
+          <div class="brand-mark">SE</div>
+          <div>
+            <div class="brand-name">SplitEase</div>
+            <div class="brand-sub">Smart Expense Ledger</div>
+          </div>
+        </div>
+        <button id="open-group-modal" class="btn btn-primary btn-full" type="button">+ New Group</button>
+      </div>
+
+      <div class="sidebar-section-label">Your Groups</div>
+      <nav id="groups-list" class="groups-nav" aria-label="Expense groups"></nav>
+
+      <div class="sidebar-footer">
+        <div class="user-chip">
+          <div id="user-avatar" class="avatar">A</div>
+          <div class="user-meta">
+            <div id="user-name" class="user-name">User</div>
+            <div id="user-email" class="user-email">email</div>
+          </div>
+        </div>
+        <button id="logout-btn" class="btn btn-ghost btn-sm" type="button">Log out</button>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <div id="empty-state" class="empty-panel hidden">
+        <h2>Create your first expense group</h2>
+        <p>Add your hostel roommates or trip squad and start tracking shared expenses effortlessly.</p>
+        <button id="empty-new-group-btn" class="btn btn-primary" type="button">+ Create Group</button>
+      </div>
+
+      <div id="group-workspace" class="workspace hidden">
+        <header class="workspace-header">
+          <div>
+            <div class="workspace-kicker" id="group-currency-badge">INR</div>
+            <h1 id="group-title">Group Name</h1>
+            <p id="group-desc" class="muted"></p>
+          </div>
+          <div class="header-actions">
+            <button id="open-member-modal" class="btn btn-secondary" type="button">+ Member</button>
+            <button id="open-settle-modal" class="btn btn-secondary" type="button">Settle Up</button>
+            <button id="export-csv-btn" class="btn btn-secondary" type="button">Export CSV</button>
+            <button id="open-expense-modal" class="btn btn-primary" type="button">+ Add Expense</button>
+          </div>
+        </header>
+
+        <!-- Summary KPIs -->
+        <section class="kpi-grid">
+          <article class="kpi-card">
+            <span class="kpi-label">Total Group Spend</span>
+            <strong id="kpi-total-spent" class="kpi-value">₹0.00</strong>
+            <span id="kpi-expense-count" class="kpi-sub">0 expenses</span>
+          </article>
+          <article class="kpi-card">
+            <span class="kpi-label">Your Net Position</span>
+            <strong id="kpi-your-balance" class="kpi-value">₹0.00</strong>
+            <span id="kpi-your-status" class="kpi-sub">All settled</span>
+          </article>
+          <article class="kpi-card">
+            <span class="kpi-label">Simplified Transfers</span>
+            <strong id="kpi-transfer-count" class="kpi-value">0</strong>
+            <span class="kpi-sub">Minimum payments needed</span>
+          </article>
+          <article class="kpi-card">
+            <span class="kpi-label">Members</span>
+            <strong id="kpi-member-count" class="kpi-value">0</strong>
+            <span class="kpi-sub">Active in ledger</span>
+          </article>
+        </section>
+
+        <section class="dashboard-grid">
+          <!-- Simplified Settlement Plan -->
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h2>Simplified Settlement Plan</h2>
+                <p class="card-sub">Cash-flow minimization algorithm reduces total transactions</p>
+              </div>
+            </div>
+            <div id="simplified-debts-list" class="stack-list"></div>
+          </article>
+
+          <!-- Member Net Balances -->
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h2>Member Balances</h2>
+                <p class="card-sub">Paid minus fair share &amp; recorded settlements</p>
+              </div>
+            </div>
+            <div id="member-balances-list" class="stack-list"></div>
+          </article>
+        </section>
+
+        <section class="dashboard-grid">
+          <!-- Category Analytics -->
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h2>Spend by Category</h2>
+                <p class="card-sub">Visual breakdown across group bills</p>
+              </div>
+            </div>
+            <div id="category-chart" class="chart-box"></div>
+          </article>
+
+          <!-- Settlement History -->
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h2>Recent Settlements</h2>
+                <p class="card-sub">Logged UPI, cash, and bank transfers</p>
+              </div>
+            </div>
+            <div id="settlements-list" class="stack-list"></div>
+          </article>
+        </section>
+
+        <!-- Expenses Table -->
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h2>Expense Ledger</h2>
+              <p class="card-sub">Every bill with itemized split breakdown</p>
+            </div>
+            <input id="expense-search" class="search-input" type="search" placeholder="Filter by title or category..." />
+          </div>
+          <div id="expenses-list" class="expenses-list"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Modal: Create Group -->
+  <div id="group-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Create Expense Group</h3>
+        <button class="icon-close" data-close="group-modal" type="button">&times;</button>
+      </div>
+      <form id="group-form" class="stack-form">
+        <div class="field">
+          <label for="grp-name">Group Name</label>
+          <input id="grp-name" type="text" required minlength="2" placeholder="e.g. Hostel Block B - 204" />
+        </div>
+        <div class="field">
+          <label for="grp-desc">Description</label>
+          <input id="grp-desc" type="text" placeholder="Monthly groceries, Wi-Fi & utilities" />
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="grp-currency">Currency</label>
+            <select id="grp-currency">
+              <option value="INR">INR (₹)</option>
+              <option value="USD">USD ($)</option>
+              <option value="EUR">EUR (€)</option>
+              <option value="GBP">GBP (£)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="grp-members">Roommates / Members (comma-separated)</label>
+            <input id="grp-members" type="text" placeholder="Rohan, Kabir, Meera" />
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-secondary" data-close="group-modal" type="button">Cancel</button>
+          <button class="btn btn-primary" type="submit">Create Group</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Add Member -->
+  <div id="member-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Add Group Member</h3>
+        <button class="icon-close" data-close="member-modal" type="button">&times;</button>
+      </div>
+      <form id="member-form" class="stack-form">
+        <div class="field">
+          <label for="mem-name">Name</label>
+          <input id="mem-name" type="text" required placeholder="e.g. Ananya" />
+        </div>
+        <div class="field">
+          <label for="mem-email">Email (optional)</label>
+          <input id="mem-email" type="email" placeholder="ananya@campus.edu" />
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-secondary" data-close="member-modal" type="button">Cancel</button>
+          <button class="btn btn-primary" type="submit">Add Member</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Add Expense -->
+  <div id="expense-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h3>Add Shared Expense</h3>
+        <button class="icon-close" data-close="expense-modal" type="button">&times;</button>
+      </div>
+      <form id="expense-form" class="stack-form">
+        <div class="field-row">
+          <div class="field">
+            <label for="exp-title">Title</label>
+            <input id="exp-title" type="text" required minlength="2" placeholder="e.g. Mess & Groceries" />
+          </div>
+          <div class="field">
+            <label for="exp-amount">Amount</label>
+            <input id="exp-amount" type="number" step="0.01" min="0.01" required placeholder="1200.00" />
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="exp-category">Category</label>
+            <select id="exp-category">
+              <option value="Food">Food</option>
+              <option value="Rent">Rent</option>
+              <option value="Utilities">Utilities</option>
+              <option value="Travel">Travel</option>
+              <option value="Supplies">Supplies</option>
+              <option value="Entertainment">Entertainment</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="exp-paid-by">Paid By</label>
+            <select id="exp-paid-by"></select>
+          </div>
+          <div class="field">
+            <label for="exp-date">Date</label>
+            <input id="exp-date" type="date" required />
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Split Mode</label>
+          <div class="split-mode-tabs">
+            <button type="button" class="split-tab active" data-split="equal">Equal</button>
+            <button type="button" class="split-tab" data-split="exact">Exact Amounts</button>
+            <button type="button" class="split-tab" data-split="percentage">Percentages (%)</button>
+          </div>
+        </div>
+
+        <div id="split-participants-box" class="split-box"></div>
+        <div id="split-validation-hint" class="hint-text"></div>
+
+        <div class="field">
+          <label for="exp-notes">Notes (optional)</label>
+          <input id="exp-notes" type="text" placeholder="Optional receipt note" />
+        </div>
+
+        <div class="modal-actions">
+          <button class="btn btn-secondary" data-close="expense-modal" type="button">Cancel</button>
+          <button class="btn btn-primary" type="submit">Save Expense</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Record Settlement -->
+  <div id="settle-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Record Settlement Payment</h3>
+        <button class="icon-close" data-close="settle-modal" type="button">&times;</button>
+      </div>
+      <form id="settle-form" class="stack-form">
+        <div class="field-row">
+          <div class="field">
+            <label for="set-from">From (Payer)</label>
+            <select id="set-from"></select>
+          </div>
+          <div class="field">
+            <label for="set-to">To (Recipient)</label>
+            <select id="set-to"></select>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="set-amount">Amount</label>
+            <input id="set-amount" type="number" step="0.01" min="0.01" required placeholder="500.00" />
+          </div>
+          <div class="field">
+            <label for="set-method">Payment Method</label>
+            <select id="set-method">
+              <option value="UPI">UPI</option>
+              <option value="Cash">Cash</option>
+              <option value="Bank Transfer">Bank Transfer</option>
+              <option value="Card">Card</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="set-note">Note (optional)</label>
+          <input id="set-note" type="text" placeholder="GPay reference or note" />
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-secondary" data-close="settle-modal" type="button">Cancel</button>
+          <button class="btn btn-primary" type="submit">Record Payment</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

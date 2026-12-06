@@ -1,0 +1,25 @@
+{
+  "name": "splitease-expense-splitter",
+  "version": "1.0.0",
+  "description": "Full-stack roommate and trip expense splitter with debt simplification algorithm, SQLite persistence, and analytics.",
+  "main": "server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "seed": "node src/db/seed.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "keywords": [
+    "expense-splitter",
+    "full-stack",
+    "nodejs",
+    "express",
+    "sqlite",
+    "debt-simplification"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "express": "^5.3.0"
+  }
+}
